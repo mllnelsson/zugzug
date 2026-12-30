@@ -79,6 +79,22 @@ pub fn synchronize(
     Ok(changes)
 }
 
+/// Lists the managed files that the workspace has installed.
+pub fn installed_paths(workspace: &Path) -> Result<Vec<String>, Error> {
+    let marker = workspace.join(WORKSPACE_MARKER);
+    managed_paths(&read_document(&marker)?, &marker)
+}
+
+/// Tells whether this version of zugzug installed the workspace's managed files.
+pub fn is_current(workspace: &Path) -> Result<bool, Error> {
+    let document = read_document(&workspace.join(WORKSPACE_MARKER))?;
+    let version = document
+        .get("managed")
+        .and_then(|managed| managed.get("version"))
+        .and_then(|version| version.as_str());
+    Ok(version == Some(env!("CARGO_PKG_VERSION")))
+}
+
 fn shipped_components() -> Vec<Component> {
     let mut skill_files = BTreeMap::new();
     collect_embedded(&OKF_SKILL, Path::new("skills/okf"), &mut skill_files);

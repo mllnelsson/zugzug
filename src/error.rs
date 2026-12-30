@@ -13,7 +13,11 @@ const EXIT_BLOCK_TOOL_CALL: u8 = 2;
 
 #[derive(Debug)]
 pub enum Error {
-    CommandNotImplemented { command: String },
+    InvalidName { name: String },
+    MissingSecrets { names: Vec<String> },
+    AlreadyRunning { agent: String },
+    SessionStartFailed { reason: String },
+    RunFailed { run_id: String, reason: String },
     HookNotImplemented { event: HookEvent },
     WorkspaceNotSet,
     NotAWorkspace { path: PathBuf },
@@ -30,7 +34,11 @@ impl Error {
     pub fn exit_code(&self) -> u8 {
         match self {
             Error::HookNotImplemented { .. } => EXIT_BLOCK_TOOL_CALL,
-            Error::CommandNotImplemented { .. }
+            Error::InvalidName { .. }
+            | Error::MissingSecrets { .. }
+            | Error::AlreadyRunning { .. }
+            | Error::SessionStartFailed { .. }
+            | Error::RunFailed { .. }
             | Error::WorkspaceNotSet
             | Error::NotAWorkspace { .. }
             | Error::DirectoryNotEmpty { .. }
@@ -53,9 +61,25 @@ impl Error {
 impl fmt::Display for Error {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Error::CommandNotImplemented { command } => {
-                write!(formatter, "`{command}` is not implemented yet")
+            Error::InvalidName { name } => write!(
+                formatter,
+                "{name:?} is not a valid name: use letters, digits, - and _"
+            ),
+            Error::MissingSecrets { names } => write!(
+                formatter,
+                "the agent needs these variables, which .env does not set: {}",
+                names.join(", ")
+            ),
+            Error::AlreadyRunning { agent } => {
+                write!(formatter, "the agent {agent} is already running")
             }
+            Error::SessionStartFailed { reason } => {
+                write!(formatter, "could not run the session: {reason}")
+            }
+            Error::RunFailed { run_id, reason } => write!(
+                formatter,
+                "the run did not succeed: {reason}\nSee `zugzug runs show {run_id}`"
+            ),
             Error::HookNotImplemented { event } => {
                 write!(
                     formatter,

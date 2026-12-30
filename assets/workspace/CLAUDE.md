@@ -10,11 +10,30 @@ keep its git remote private.
 | `documentation/` | The brain: what the agents know, in Open Knowledge Format (OKF) v0.3 |
 | `skills/` | How to do something, reusable across tasks (`SKILL.md`) |
 | `playbooks/` | One task from start to finish: goal, steps, skills to use, definition of done |
-| `agents/` | Who: skills, connections, limits and schedule, as TOML |
-| `connections/` | MCP and API configs |
+| `agents/` | Who: what an agent may use, and its limits, as TOML |
+| `connections/` | One MCP server per file: `<name>.json` with `mcpServers.<name>` |
 | `guardrails/` | What is not allowed: rules as config, checked by `zugzug hook` |
 | `runs/` | Output and logs from each run. Git-ignored |
 | `.claude/` | Claude Code's view of this folder: `skills` links to `skills/`, `agents/` holds subagents |
+
+## Agents
+
+`zugzug run <agent> <playbook>` runs one. The agent also gets this file.
+
+```toml
+# agents/inbox.toml: everything is optional, and what you leave out is refused
+model = "sonnet"
+timeout_minutes = 10              # default 10
+max_cost_usd = 1.0                # default 1.0, checked between steps, so it can overshoot
+can_write = ["documentation"]     # folders in the workspace
+can_run = ["git status"]          # commands, with any arguments after them
+secrets = ["MAIL_TOKEN"]          # variables from .env
+
+[connections]                     # connections/mail.json, and the tools to allow
+mail = ["search", "create_draft"]
+```
+
+In a connection file, write `${MAIL_TOKEN}` where the secret goes.
 
 ## Managed by zugzug
 

@@ -30,6 +30,10 @@ points to. Never add personal content here.
   default: a guess could send an unattended agent to the wrong brain.
 - Guardrails fail closed: if a check cannot run, the tool call is blocked.
 - Sessions start with the workspace as working directory. `okf-read-only` relies on it.
+- What an agent file leaves out is refused. New settings must keep it that way.
+- Only `src/harness/claude_code.rs` knows Claude Code's flags, rules and output format.
+- Claude Code does not load the workspace's `CLAUDE.md` in unattended runs (tested with
+  2.1.358), so the runner passes it on.
 
 ## Checks
 
@@ -41,4 +45,5 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
+Tests never start the real `claude`, since that costs money. `tests/run.rs` has a stand-in.
 Tests must use a fake `HOME`: `zugzug init` edits `.zshrc` or `.bashrc`.

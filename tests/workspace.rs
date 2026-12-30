@@ -121,7 +121,7 @@ fn run_needs_a_real_workspace() {
     zugzug(home.path(), "/usr/bin/zsh", &["init", "workspace"]);
     let valid = [&run[..], &["--workspace", "workspace"]].concat();
     let found = zugzug(home.path(), "/usr/bin/zsh", &valid);
-    assert!(standard_error(&found).contains("not implemented yet"));
+    assert!(standard_error(&found).contains("agents/inbox.toml"));
 }
 
 const SKILL: &str = "skills/okf/SKILL.md";

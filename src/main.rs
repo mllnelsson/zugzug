@@ -1,12 +1,16 @@
+mod agent;
 mod cli;
 mod error;
 mod files;
 mod git;
 mod guard;
+mod harness;
 mod init;
 mod managed;
+mod record;
 mod runner;
 mod runs;
+mod secrets;
 mod shell;
 mod workspace;
 
@@ -19,6 +23,7 @@ use clap::Parser;
 use cli::{Cli, Command, RunsCommand};
 use error::Error;
 use managed::{Action, UncommittedChanges};
+use record::{RunRecord, Status};
 use shell::ConfigChange;
 use workspace::locate_workspace;
 
@@ -40,14 +45,12 @@ fn dispatch(cli: Cli) -> Result<(), Error> {
             no_shell_config,
         } => initialize(&directory, no_shell_config),
         Command::Update { force } => update(&locate_workspace(configured)?, force),
-        Command::Run { agent, playbook } => {
-            runner::run_playbook(&locate_workspace(configured)?, &agent, &playbook)
-        }
+        Command::Run { agent, playbook } => run(&locate_workspace(configured)?, &agent, &playbook),
         Command::Runs { command } => {
             let workspace = locate_workspace(configured)?;
             match command {
-                RunsCommand::List => runs::list_runs(&workspace),
-                RunsCommand::Show { run_id } => runs::show_run(&workspace, &run_id),
+                RunsCommand::List => print_runs(&workspace),
+                RunsCommand::Show { run_id } => print_run(&workspace, &run_id),
             }
         }
         Command::Hook { event } => guard::check_event(event),
@@ -69,6 +72,61 @@ fn initialize(directory: &Path, no_shell_config: bool) -> Result<(), Error> {
     );
     println!("Run the same line now to use the workspace in this terminal.");
     Ok(())
+}
+
+fn run(workspace: &Path, agent: &str, playbook: &str) -> Result<(), Error> {
+    if !managed::is_current(workspace)? {
+        eprintln!("zugzug: the managed files are from another version. Run `zugzug update`.");
+    }
+    eprintln!("Running {playbook} as {agent}...");
+    let record = runner::run_playbook(workspace, agent, playbook)?;
+    print_run(workspace, &record.run_id)?;
+    match record.status {
+        Status::Succeeded => Ok(()),
+        Status::Running | Status::Failed | Status::TimedOut => Err(Error::RunFailed {
+            run_id: record.run_id,
+            reason: record.reason.unwrap_or_default(),
+        }),
+    }
+}
+
+fn print_runs(workspace: &Path) -> Result<(), Error> {
+    for record in runs::list_runs(workspace)? {
+        let status = runs::describe_status(workspace, &record)?;
+        println!("{status:<12} {:>8}  {}", cost(&record), record.run_id);
+    }
+    Ok(())
+}
+
+fn print_run(workspace: &Path, run_id: &str) -> Result<(), Error> {
+    let (record, summary) = runs::read_run(workspace, run_id)?;
+    println!("Run      {}", record.run_id);
+    println!("Status   {}", runs::describe_status(workspace, &record)?);
+    if let Some(reason) = &record.reason {
+        println!("Reason   {reason}");
+    }
+    println!("Cost     {}", cost(&record));
+    if let Some(finished_at) = record.finished_at {
+        let seconds = finished_at.duration_since(record.started_at).as_secs();
+        println!("Time     {seconds} s");
+    }
+    for denied in &record.denied {
+        println!("Refused  {denied}");
+    }
+    println!(
+        "Files    {}",
+        record::run_folder(workspace, run_id).display()
+    );
+    if let Some(summary) = summary {
+        println!("\n{summary}");
+    }
+    Ok(())
+}
+
+fn cost(record: &RunRecord) -> String {
+    record
+        .cost_usd
+        .map_or_else(|| "-".to_owned(), |cost| format!("${cost:.2}"))
 }
 
 fn update(workspace: &Path, force: bool) -> Result<(), Error> {
