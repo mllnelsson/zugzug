@@ -1,0 +1,13 @@
+# Build output
+/target/
+__pycache__/
+
+# Secrets
+.env
+.env.*
+
+# Our local board
+/BOARD.md
+
+# Local Claude Code settings
+/.claude/settings.local.json
