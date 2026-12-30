@@ -1,3 +1,0 @@
-# Search tools skip git-ignored files without saying so. The brain is git-ignored but must
-# stay searchable. This affects search tools only, not git.
-!/documentation/*

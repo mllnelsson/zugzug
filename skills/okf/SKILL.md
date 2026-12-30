@@ -1,7 +1,10 @@
 ---
 name: okf
-description: How to read from and write to the zugzug brain, the shared knowledge base in documentation/, which uses the Open Knowledge Format (OKF) v0.3. Use this skill whenever a task needs something the agents may already know (people, preferences, projects, decisions, systems, procedures), whenever you learn something worth keeping for later runs, and before you create, edit, move, retire or validate any file under documentation/, even if the task never mentions OKF or "the brain".
+description: How to read from and write to the zugzug brain, the shared knowledge base in the workspace's documentation/ folder, which uses the Open Knowledge Format (OKF) v0.3. Use this skill whenever a task needs something the agents may already know (people, preferences, projects, decisions, systems, procedures), whenever you learn something worth keeping for later runs, and before you create, edit, move, retire or validate any file under documentation/, even if the task never mentions OKF or "the brain".
 ---
+
+<!-- Managed by zugzug: `zugzug update` replaces this folder, and changes to it are lost.
+Put your own rules in the workspace's CLAUDE.md or in a skill of your own. -->
 
 # The brain, in OKF v0.3
 
@@ -10,7 +13,10 @@ The brain is an OKF bundle: a directory of Markdown files with YAML frontmatter,
 watching. A wrong or unsourced note is therefore worse than a missing one, because later
 runs will build on it. Most of the rules below exist to let a reader judge what to trust.
 
-The bundle root is `documentation/` in the zugzug repo, unless your task names another.
+The bundle root is `documentation/` in the zugzug workspace, unless your task names another.
+Runs start in the workspace, so the commands below use relative paths. If you are somewhere
+else, use the directory in `ZUGZUG_WORKSPACE`. If that is not set either, stop and report it
+instead of guessing. Write paths out in commands, since unattended runs may block variables.
 `<skill>` below means the directory that contains this file.
 
 | Read this | When |
@@ -198,8 +204,8 @@ contradictions a person should look at, and what you left out for lack of a sour
 
 ## Starting an empty brain
 
-If the bundle root has no `index.md`, create it and `log.md` from the templates before the
-first concept. Add directories as concepts need them, not in advance.
+`zugzug init` creates the root `index.md` and `log.md`. If they are missing, create them from
+the templates before the first concept. Add directories as concepts need them, not in advance.
 
 ## Attested computations
 
@@ -214,6 +220,5 @@ OKF can also store an approved calculation that agents must run exactly as writt
 
 ## Requirements
 
-The scripts need Python 3.9+ and PyYAML. If PyYAML is missing, use
-`uv run --with pyyaml python <skill>/scripts/validate.py documentation --strict`. If they
-cannot run at all, check section 11.1 of the spec by hand and report that you did.
+The scripts need Python 3.9+ and PyYAML. If PyYAML is missing, replace `python3` with
+`uv run --no-project --with pyyaml python`. If they cannot run at all, check section 11.1 of the spec by hand and report that you did.

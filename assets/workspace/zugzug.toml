@@ -1,0 +1,8 @@
+# Marks this folder as a zugzug workspace.
+workspace_version = 1
+
+# Managed by zugzug. `zugzug update` replaces everything listed here, so changes you make to
+# these files will be lost. Put your own rules in CLAUDE.md or in a skill of your own.
+[managed]
+version = ""
+paths = []

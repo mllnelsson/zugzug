@@ -6,4 +6,9 @@ description = "Runs automated headless agents"
 publish = false
 
 [dependencies]
-clap = { version = "4.6.10", features = ["derive"] }
+clap = { version = "4.6.10", features = ["derive", "env"] }
+include_dir = "0.7.4"
+toml_edit = "0.25.22"
+
+[dev-dependencies]
+tempfile = "3.27.0"

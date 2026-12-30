@@ -1,24 +1,13 @@
 # Build output
 /target/
+__pycache__/
 
 # Secrets
 .env
 .env.*
-!.env.example
 
-# Personal content: this repo is public, so only the folders are tracked
-/documentation/*
-/skills/*
-/playbooks/*
-/agents/*
-/connections/*
-/guardrails/*
-/runs/*
-!/*/.gitkeep
-
-# Generic skills that ship with the repo
-!/skills/okf/
-__pycache__/
+# Our local board
+/BOARD.md
 
 # Local Claude Code settings
 /.claude/settings.local.json

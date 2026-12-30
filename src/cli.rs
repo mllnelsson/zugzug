@@ -1,15 +1,36 @@
+use std::path::PathBuf;
+
 use clap::{Parser, Subcommand, ValueEnum};
+
+use crate::workspace::WORKSPACE_VARIABLE;
 
 /// Runs automated headless agents.
 #[derive(Debug, Parser)]
 #[command(version)]
 pub struct Cli {
+    /// Workspace to use for this command
+    #[arg(long, global = true, env = WORKSPACE_VARIABLE, value_name = "DIRECTORY")]
+    pub workspace: Option<PathBuf>,
     #[command(subcommand)]
     pub command: Command,
 }
 
 #[derive(Debug, PartialEq, Subcommand)]
 pub enum Command {
+    /// Create a workspace and point your shell to it
+    Init {
+        /// New or empty directory
+        directory: PathBuf,
+        /// Do not change .zshrc or .bashrc
+        #[arg(long)]
+        no_shell_config: bool,
+    },
+    /// Replace the managed skills and subagents with the versions in this zugzug
+    Update {
+        /// Overwrite uncommitted changes to managed files
+        #[arg(long)]
+        force: bool,
+    },
     /// Run one of an agent's playbooks
     Run { agent: String, playbook: String },
     /// Inspect past runs

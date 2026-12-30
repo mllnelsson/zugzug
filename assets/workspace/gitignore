@@ -1,0 +1,14 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Output and logs from each run
+/runs/*
+!/runs/.gitkeep
+
+# Python cache from skill scripts
+__pycache__/
+
+# Local Claude Code settings
+/.claude/settings.local.json
