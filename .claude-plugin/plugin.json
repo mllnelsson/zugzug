@@ -1,0 +1,6 @@
+{
+  "name": "zugzug",
+  "version": "0.1.0",
+  "description": "Skills and subagents for the zugzug headless agents",
+  "agents": ["./harnesses/claude-code/agents/okf-read-only.md"]
+}

@@ -16,5 +16,9 @@
 /runs/*
 !/*/.gitkeep
 
+# Generic skills that ship with the repo
+!/skills/okf/
+__pycache__/
+
 # Local Claude Code settings
 /.claude/settings.local.json
