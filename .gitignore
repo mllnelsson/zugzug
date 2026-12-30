@@ -1,0 +1,20 @@
+# Build output
+/target/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Personal content: this repo is public, so only the folders are tracked
+/documentation/*
+/skills/*
+/playbooks/*
+/agents/*
+/connections/*
+/guardrails/*
+/runs/*
+!/*/.gitkeep
+
+# Local Claude Code settings
+/.claude/settings.local.json

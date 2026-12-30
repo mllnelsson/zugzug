@@ -1,0 +1,9 @@
+[package]
+name = "zugzug"
+version = "0.1.0"
+edition = "2024"
+description = "Runs automated headless agents"
+publish = false
+
+[dependencies]
+clap = { version = "4.6.10", features = ["derive"] }
