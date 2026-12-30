@@ -69,3 +69,9 @@ own files, and it stops if a managed file has changes that you have not committe
 ## Status
 
 Early. Schedules and failure alerts are not built in yet: use cron or systemd to start runs.
+
+## License
+
+[MIT](LICENSE). Some bundled files come from other projects and keep their own licenses:
+parts of `skills/okf/` ([Apache 2.0](skills/okf/LICENSE.md)) and the ponytail skills in
+`.claude/skills/` (MIT, by DietrichGebert).

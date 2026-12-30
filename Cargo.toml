@@ -3,6 +3,7 @@ name = "zugzug"
 version = "0.1.0"
 edition = "2024"
 description = "Runs automated headless agents"
+license = "MIT"
 publish = false
 
 [dependencies]
