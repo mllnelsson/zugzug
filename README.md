@@ -45,7 +45,9 @@ zugzug runs show <run-id>
 
 Agents run with [Claude Code](https://code.claude.com), which must be installed and signed in.
 They run unattended: whatever is not allowed is refused, and your own Claude Code settings and
-connections are left out. Every run is saved in `runs/` with its transcript, summary and cost.
+connections are left out. A run does not start if the workspace's `.claude/settings.json` allows
+anything, because that would apply to every agent. Every run is saved in `runs/` with its
+transcript, summary and cost.
 
 > [!NOTE]
 > These limits are Claude Code's permission rules, not a sandbox. An agent can read the whole

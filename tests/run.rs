@@ -192,15 +192,70 @@ fn an_agent_never_runs_twice_at_once() {
 }
 
 #[test]
-fn a_killed_run_shows_as_interrupted() {
-    let fixture = Fixture::new("", "touch started; exec sleep 1");
+fn a_killed_run_keeps_its_lock_until_the_session_ends() {
+    let fixture = Fixture::new("", "touch started; exec sleep 2");
+    let started = fixture.workspace().join("started");
     let mut run = fixture.start();
-    wait_for(&fixture.workspace().join("started"));
+    wait_for(&started);
 
     run.kill().unwrap();
     run.wait().unwrap();
 
+    assert!(text(&fixture.run().stderr).contains("already running"));
+    for _ in 0..200 {
+        if fixture.list().contains("interrupted") {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
     assert!(fixture.list().contains("interrupted"), "{}", fixture.list());
+
+    // A new run of the same agent does not bring the old one back to life.
+    fs::remove_file(&started).unwrap();
+    let mut next = fixture.start();
+    wait_for(&started);
+    let list = fixture.list();
+    assert!(list.contains("interrupted"), "{list}");
+    assert!(list.contains("running"), "{list}");
+    next.wait().unwrap();
+}
+
+#[test]
+fn a_broken_record_does_not_hide_other_runs() {
+    let fixture = Fixture::new("", SUCCESS);
+    assert!(fixture.run().status.success());
+    fs::create_dir(fixture.workspace().join("runs/broken")).unwrap();
+    fixture.write("runs/broken/run.json", "");
+
+    let output = fixture.zugzug(&["runs", "list"]);
+
+    assert!(output.status.success());
+    assert!(text(&output.stdout).contains("succeeded"));
+    assert!(text(&output.stderr).contains("runs/broken/run.json"));
+}
+
+#[test]
+fn workspace_settings_cannot_widen_access() {
+    let fixture = Fixture::new("", &format!("touch started\n{SUCCESS}"));
+    for settings in [
+        r#"{"permissions":{"allow":["Bash(npm *)"]}}"#,
+        r#"{"permissions":{"additionalDirectories":["/etc"]}}"#,
+        "not json",
+    ] {
+        fixture.write(".claude/settings.json", settings);
+
+        let output = fixture.run();
+
+        assert!(!output.status.success(), "accepted {settings}");
+        assert!(text(&output.stderr).contains(".claude/settings.json"));
+        assert!(!fixture.workspace().join("started").exists());
+    }
+
+    fixture.write(
+        ".claude/settings.json",
+        r#"{"permissions":{"allow":[],"deny":["WebFetch"]}}"#,
+    );
+    assert!(fixture.run().status.success());
 }
 
 #[test]

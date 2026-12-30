@@ -83,10 +83,12 @@ fn run(workspace: &Path, agent: &str, playbook: &str) -> Result<(), Error> {
     print_run(workspace, &record.run_id)?;
     match record.status {
         Status::Succeeded => Ok(()),
-        Status::Running | Status::Failed | Status::TimedOut => Err(Error::RunFailed {
-            run_id: record.run_id,
-            reason: record.reason.unwrap_or_default(),
-        }),
+        Status::Running | Status::Failed | Status::TimedOut | Status::Interrupted => {
+            Err(Error::RunFailed {
+                run_id: record.run_id,
+                reason: record.reason.unwrap_or_default(),
+            })
+        }
     }
 }
 

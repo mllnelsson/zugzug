@@ -13,6 +13,7 @@ use crate::files::write_file;
 use crate::harness::{Session, SessionReport, claude_code};
 use crate::managed;
 use crate::record::{self, RunRecord, Status};
+use crate::runs::mark_interrupted;
 use crate::secrets::load_secrets;
 
 const POLL_INTERVAL: Duration = Duration::from_millis(100);
@@ -50,12 +51,14 @@ pub fn run_playbook(
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
         Err(error) => return Err(Error::file_access(&instructions_file)(error)),
     };
+    claude_code::check_settings(&workspace)?;
     let protected_paths = managed::installed_paths(&workspace)?;
 
     let _lock =
         record::lock_agent(&workspace, agent_name)?.ok_or_else(|| Error::AlreadyRunning {
             agent: agent_name.to_owned(),
         })?;
+    mark_interrupted(&workspace, agent_name)?;
     let started_at = Timestamp::now();
     let run_id = record::run_id(started_at, agent_name, playbook);
     let session = Session {

@@ -1,10 +1,13 @@
 use std::env;
+use std::fs;
+use std::io::ErrorKind;
 use std::path::Path;
 use std::process::Command;
 
 use serde_json::Value;
 
 use super::{Session, SessionReport};
+use crate::error::Error;
 
 const READING_TOOLS: &str = "Read,Grep,Glob,Skill,Agent,Bash";
 const WRITING_TOOLS: &str = ",Edit,Write";
@@ -42,6 +45,33 @@ const PASSED_VARIABLES: [&str; 22] = [
     "CLAUDE_CODE_OAUTH_TOKEN",
     "CLAUDE_CONFIG_DIR",
 ];
+
+/// Refuses workspace settings that grant access. Claude Code adds them to the rules below, so
+/// every agent would get them.
+pub fn check_settings(workspace: &Path) -> Result<(), Error> {
+    let path = workspace.join(".claude/settings.json");
+    let content = match fs::read_to_string(&path) {
+        Ok(content) => content,
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(Error::file_access(&path)(error)),
+    };
+    let reason = match serde_json::from_str::<Value>(&content) {
+        Ok(settings) => ["allow", "additionalDirectories"]
+            .into_iter()
+            .find(|key| {
+                let value = &settings["permissions"][key];
+                !value.is_null() && value.as_array().is_none_or(|rules| !rules.is_empty())
+            })
+            .map(|key| {
+                format!(
+                    "permissions.{key} would apply to every agent. Move it to \
+                     .claude/settings.local.json, which agents do not get"
+                )
+            }),
+        Err(error) => Some(error.to_string()),
+    };
+    reason.map_or(Ok(()), |reason| Err(Error::InvalidConfig { path, reason }))
+}
 
 /// Builds the command that runs the session. The prompt goes to its standard input.
 pub fn session_command(session: &Session) -> Command {

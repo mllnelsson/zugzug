@@ -2,6 +2,7 @@ use std::fs::{self, File, TryLockError};
 use std::path::{Path, PathBuf};
 
 use jiff::Timestamp;
+use rustix::io::{FdFlags, fcntl_setfd};
 use serde::{Deserialize, Serialize};
 
 use crate::error::Error;
@@ -17,6 +18,7 @@ pub enum Status {
     Succeeded,
     Failed,
     TimedOut,
+    Interrupted,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -69,12 +71,15 @@ pub fn read_record(workspace: &Path, run_id: &str) -> Result<RunRecord, Error> {
 }
 
 /// Takes the agent's lock, or returns `None` if the agent is running already.
-/// The system releases the lock when the process ends, however it ends.
+/// Sessions inherit the lock, so it lasts until both zugzug and the session have ended, even if
+/// zugzug is killed first.
 pub fn lock_agent(workspace: &Path, agent: &str) -> Result<Option<File>, Error> {
     let folder = runs_folder(workspace).join(".locks");
     create_folder(&folder)?;
     let path = folder.join(agent);
     let file = File::create(&path).map_err(Error::file_access(&path))?;
+    fcntl_setfd(&file, FdFlags::empty())
+        .map_err(|error| Error::file_access(&path)(error.into()))?;
     match file.try_lock() {
         Ok(()) => Ok(Some(file)),
         Err(TryLockError::WouldBlock) => Ok(None),

@@ -3,9 +3,11 @@ use std::path::Path;
 
 use crate::agent::checked_name;
 use crate::error::Error;
-use crate::record::{RunRecord, Status, lock_agent, read_record, run_folder, runs_folder};
+use crate::record::{
+    RunRecord, Status, lock_agent, read_record, run_folder, runs_folder, write_record,
+};
 
-/// Reads every recorded run, oldest first.
+/// Reads every recorded run, oldest first. Warns about records it cannot read and skips them.
 pub fn list_runs(workspace: &Path) -> Result<Vec<RunRecord>, Error> {
     let folder = runs_folder(workspace);
     let mut run_ids = Vec::new();
@@ -17,10 +19,26 @@ pub fn list_runs(workspace: &Path) -> Result<Vec<RunRecord>, Error> {
         }
     }
     run_ids.sort();
-    run_ids
+    Ok(run_ids
         .iter()
-        .map(|run_id| read_record(workspace, run_id))
-        .collect()
+        .filter_map(|run_id| {
+            read_record(workspace, run_id)
+                .inspect_err(|error| eprintln!("zugzug: skipped a run: {error}"))
+                .ok()
+        })
+        .collect())
+}
+
+/// Closes the records of the agent's runs that never recorded their end. Call it only while
+/// holding the agent's lock, which proves that none of them is still going.
+pub fn mark_interrupted(workspace: &Path, agent: &str) -> Result<(), Error> {
+    for mut record in list_runs(workspace)? {
+        if record.agent == agent && record.status == Status::Running {
+            record.status = Status::Interrupted;
+            write_record(workspace, &record)?;
+        }
+    }
+    Ok(())
 }
 
 /// Reads one run and its summary, if it has one.
@@ -37,6 +55,7 @@ pub fn describe_status(workspace: &Path, record: &RunRecord) -> Result<&'static 
         Status::Succeeded => "succeeded",
         Status::Failed => "failed",
         Status::TimedOut => "timed out",
+        Status::Interrupted => "interrupted",
         Status::Running if lock_agent(workspace, &record.agent)?.is_some() => "interrupted",
         Status::Running => "running",
     })
